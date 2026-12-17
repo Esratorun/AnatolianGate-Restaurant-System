@@ -22,8 +22,14 @@ namespace RestoranProje1.Services
         {
             if (resimDosyasi == null) return "/img/default-food.jpg";
 
+            // Yalnizca resim uzantilari ve en fazla 5 MB
+            var uzanti = Path.GetExtension(resimDosyasi.FileName).ToLowerInvariant();
+            var izinli = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+            if (Array.IndexOf(izinli, uzanti) < 0 || resimDosyasi.Length > 5 * 1024 * 1024)
+                return "/img/default-food.jpg";
+
             string wwwRootPath = _hostEnvironment.WebRootPath;
-            string fileName = Guid.NewGuid().ToString() + Path.GetExtension(resimDosyasi.FileName);
+            string fileName = Guid.NewGuid().ToString() + uzanti;
             string uploadPath = Path.Combine(wwwRootPath, "img", klasorAdi);
 
             if (!Directory.Exists(uploadPath))

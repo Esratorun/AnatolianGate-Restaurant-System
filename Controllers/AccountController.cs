@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RestoranProje1.Models;
 using RestoranProje1.Services;
 using System.Security.Claims;
@@ -37,6 +38,7 @@ namespace RestoranProje1.Controllers
         // [İster 25] : Güvenlik önlemleri (Cookie Auth) alındı mı? EVET.
         [HttpPost]
         [ValidateAntiForgeryToken] // CSRF saldırılarına karşı güvenlik önlemi
+        [EnableRateLimiting("deneme")]
         public async Task<IActionResult> Login(string kadi, string sifre)
         {
             // Veritabanından yöneticiyi bul

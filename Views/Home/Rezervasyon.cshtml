@@ -126,7 +126,7 @@
                     <text>
                     Swal.fire({
                         title: 'Üzgünüz!',
-                        text: '@Html.Raw(TempData["Hata"])',
+                        text: @Json.Serialize(TempData["Hata"]),
                         icon: 'error',
                         confirmButtonText: 'Tamam',
                         confirmButtonColor: '#d33',
@@ -140,7 +140,7 @@
                     <text>
                     Swal.fire({
                         title: 'Teşekkürler!',
-                        text: '@Html.Raw(TempData["Mesaj"])',
+                        text: @Json.Serialize(TempData["Mesaj"]),
                         icon: 'success',
                         confirmButtonText: 'Tamam',
                         confirmButtonColor: '#CCA45D',

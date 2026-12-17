@@ -115,7 +115,7 @@
                     Swal.fire({
                         icon: 'success',
                         title: 'Başarılı!',
-                        text: '@Html.Raw(TempData["Basarili"])',
+                        text: @Json.Serialize(TempData["Basarili"]),
                         confirmButtonColor: '#CCA45D'
                     });
                     </text>

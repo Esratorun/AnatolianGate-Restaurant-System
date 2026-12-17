@@ -167,7 +167,7 @@ else
             // [İster 19] SweetAlert: Sunucudan gelen hatayı göster
             @if (TempData["Hata"] != null)
             {
-                        <text>Swal.fire({ icon: 'error', title: 'Hata!', text: '@Html.Raw(TempData["Hata"])', confirmButtonColor: '#d33' });</text>
+                        <text>Swal.fire({ icon: 'error', title: 'Hata!', text: @Json.Serialize(TempData["Hata"]), confirmButtonColor: '#d33' });</text>
             }
 
             // [İster 17] JQuery AJAX: Masa Filtreleme Sistemi

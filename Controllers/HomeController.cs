@@ -146,19 +146,14 @@ namespace RestoranProje1.Controllers
                     _context.Musteriler.Add(yeniMusteri);
                     _context.SaveChanges();
                 }
-                else
-                {
-                    // Müþteri varsa bilgilerini GÜNCELLÝYORUZ (Update)
-                    musteri.MusteriAdi = model.Rezervasyon.MusteriAdi;
-                    musteri.MusteriSoyadi = model.Rezervasyon.MusteriSoyadi;
-                    musteri.MusteriTelefon = model.Rezervasyon.MusteriTelefon;
+                // Girisi olmayan ziyaretci mevcut musteri kaydini degistiremez.
 
-                    _context.Musteriler.Update(musteri);
-                    _context.SaveChanges();
-                }
-                // ============================================================
-
-                // Rezervasyonu Kaydet
+                // Formdan gonderilse bile iliski ve kimlik alanlari kabul edilmez.
+                model.Rezervasyon.RezervasyonID = 0;
+                model.Rezervasyon.Musteri = null;
+                model.Rezervasyon.MusteriID = null;
+                model.Rezervasyon.Masa = null;
+                model.Rezervasyon.MasaID = null;
                 model.Rezervasyon.RezervasyonDurumu = "Bekliyor";
 
                 // [Ýster 4]: Veritabanýna yeni kayýt ekleme (Create)
@@ -209,18 +204,19 @@ namespace RestoranProje1.Controllers
 
         // 9. REZERVASYON SONUÇLARINI GETÝR (POST)
         [HttpPost]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("deneme")]
         [ValidateAntiForgeryToken]
-        public IActionResult RezervasyonSorgula(string eposta)
+        public IActionResult RezervasyonSorgula(string eposta, string telefon)
         {
-            if (string.IsNullOrEmpty(eposta))
+            if (string.IsNullOrEmpty(eposta) || string.IsNullOrEmpty(telefon))
             {
-                TempData["Hata"] = "Lütfen bir e-posta adresi giriniz.";
+                TempData["Hata"] = "Lütfen e-posta adresinizi ve telefon numaranýzý giriniz.";
                 return View();
             }
 
             // [Ýster 10]: LINQ ile filtreleme ve sýralama
             var rezervasyonlar = _context.Rezervasyonlar
-                                         .Where(x => x.MusteriEposta == eposta)
+                                         .Where(x => x.MusteriEposta == eposta && x.MusteriTelefon == telefon)
                                          .OrderByDescending(x => x.RezervasyonTarihi)
                                          .ToList();
 

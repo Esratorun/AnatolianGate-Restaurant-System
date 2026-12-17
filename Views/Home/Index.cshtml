@@ -183,13 +183,13 @@
             @if (TempData["Hata"] != null)
             {
                     <text>
-                    Swal.fire({ title: 'Üzgünüz!', text: '@Html.Raw(TempData["Hata"])', icon: 'error', confirmButtonText: 'Tamam', confirmButtonColor: '#d33', background: '#1a0505', color: '#fff' });
+                    Swal.fire({ title: 'Üzgünüz!', text: @Json.Serialize(TempData["Hata"]), icon: 'error', confirmButtonText: 'Tamam', confirmButtonColor: '#d33', background: '#1a0505', color: '#fff' });
                     </text>
             }
             @if (TempData["Mesaj"] != null)
             {
                     <text>
-                    Swal.fire({ title: 'Teşekkürler!', text: '@Html.Raw(TempData["Mesaj"])', icon: 'success', confirmButtonText: 'Tamam', confirmButtonColor: '#CCA45D', background: '#1a0505', color: '#fff' });
+                    Swal.fire({ title: 'Teşekkürler!', text: @Json.Serialize(TempData["Mesaj"]), icon: 'success', confirmButtonText: 'Tamam', confirmButtonColor: '#CCA45D', background: '#1a0505', color: '#fff' });
                     </text>
             }
         });
