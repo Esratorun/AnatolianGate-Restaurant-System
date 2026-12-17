@@ -3,3 +3,6 @@ bin/
 obj/
 "appsettings.json" 
 ".vs/" 
+
+# Yayin profilleri (sifre icerebilir)
+*.pubxml.user
