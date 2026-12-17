@@ -46,7 +46,7 @@ namespace RestoranProje1.Areas.Admin.Controllers
                         MusteriEposta = rez.MusteriEposta,
                         MusteriTelefon = rez.MusteriTelefon,
                         // Zorunlu alan (Şifre) için varsayılan değer ataması
-                        MusteriSifre = rez.MusteriTelefon
+                        MusteriSifre = RestoranProje1.Services.SifreHelper.Hashle(rez.MusteriTelefon)
                     };
                     _context.Musteriler.Add(yeniMusteri);
                     eklenenSayisi++;

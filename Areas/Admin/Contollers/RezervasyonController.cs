@@ -77,7 +77,7 @@ namespace RestoranProje1.Areas.Admin.Controllers
                         MusteriSoyadi = rezervasyon.MusteriSoyadi,
                         MusteriEposta = rezervasyon.MusteriEposta,
                         MusteriTelefon = rezervasyon.MusteriTelefon,
-                        MusteriSifre = rezervasyon.MusteriTelefon // Varsayılan şifre ataması
+                        MusteriSifre = RestoranProje1.Services.SifreHelper.Hashle(rezervasyon.MusteriTelefon) // Varsayılan şifre ataması
                     };
                     _context.Musteriler.Add(yeniMusteri);
                     _context.SaveChanges();

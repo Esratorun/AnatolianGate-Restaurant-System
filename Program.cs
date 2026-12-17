@@ -47,6 +47,17 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Zayif sifreyle giren yonetici sifresini degistirmeden panele giremez
+app.Use(async (context, next) =>
+{
+    if (context.User.HasClaim("SifreDegismeli", "1") && context.Request.Path.StartsWithSegments("/Admin"))
+    {
+        context.Response.Redirect("/Account/SifreYenile");
+        return;
+    }
+    await next();
+});
+
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");

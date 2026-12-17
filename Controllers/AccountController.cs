@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RestoranProje1.Models;
+using RestoranProje1.Services;
 using System.Security.Claims;
 
 namespace RestoranProje1.Controllers
@@ -38,10 +40,17 @@ namespace RestoranProje1.Controllers
         public async Task<IActionResult> Login(string kadi, string sifre)
         {
             // Veritabanından yöneticiyi bul
-            var yonetici = _context.Yoneticiler.FirstOrDefault(x => x.YoneticiKullaniciAdi == kadi && x.YoneticiSifre == sifre);
+            var yonetici = _context.Yoneticiler.FirstOrDefault(x => x.YoneticiKullaniciAdi == kadi);
 
-            if (yonetici != null)
+            if (yonetici != null && SifreHelper.Dogrula(sifre, yonetici.YoneticiSifre))
             {
+                // Eski düz metin şifre ilk başarılı girişte özete çevrilir
+                if (!SifreHelper.OzetMi(yonetici.YoneticiSifre))
+                {
+                    yonetici.YoneticiSifre = SifreHelper.Hashle(sifre);
+                    _context.SaveChanges();
+                }
+
                 // [İster 25] : Kullanıcı kimlik bilgilerinin (Claims) oluşturulması
                 var claims = new List<Claim>
                 {
@@ -49,6 +58,9 @@ namespace RestoranProje1.Controllers
                     new Claim("FullName", yonetici.YoneticiAdi + " " + yonetici.YoneticiSoyadi),
                     new Claim(ClaimTypes.Role, "Admin")
                 };
+
+                bool zayifSifre = sifre.Length < 8;
+                if (zayifSifre) claims.Add(new Claim("SifreDegismeli", "1"));
 
                 var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 var authProperties = new AuthenticationProperties
@@ -60,6 +72,12 @@ namespace RestoranProje1.Controllers
                 // [İster 25] : Sisteme güvenli giriş yapılması (Cookie oluşturma)
                 await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity), authProperties);
 
+                if (zayifSifre)
+                {
+                    TempData["Hata"] = "Şifreniz çok zayıf. Devam etmek için en az 8 karakterlik yeni bir şifre belirleyin.";
+                    return RedirectToAction("SifreYenile");
+                }
+
                 // Admin paneline yönlendirme
                 return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
             }
@@ -68,69 +86,40 @@ namespace RestoranProje1.Controllers
             return View();
         }
 
-        // 3.ŞİFREMİ UNUTTUM SAYFASI (GET)
-        [HttpGet]
-        public IActionResult SifremiUnuttum()
-        {
-            return View();
-        }
-
-        // 4. ŞİFREMİ UNUTTUM KONTROL (POST)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult SifremiUnuttum(string kadi)
-        {
-            var yonetici = _context.Yoneticiler.FirstOrDefault(x => x.YoneticiKullaniciAdi == kadi);
-
-            if (yonetici == null)
-            {
-                TempData["Hata"] = "Böyle bir kullanıcı adı bulunamadı.";
-                return View();
-            }
-
-            // Kullanıcı bulunduysa Şifre Yenileme sayfasına yönlendir
-            TempData["SifirlanacakKadi"] = kadi;
-            return RedirectToAction("SifreYenile");
-        }
-
-        // 5. YENİ ŞİFRE BELİRLEME SAYFASI (GET)
+        // 3. ŞİFRE DEĞİŞTİRME (yalnızca giriş yapmış yönetici, mevcut şifresiyle)
+        // Kimlik doğrulamadan şifre sıfırlama güvenlik açığı olduğu için kaldırıldı.
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public IActionResult SifreYenile()
         {
-            if (TempData["SifirlanacakKadi"] == null)
-            {
-                return RedirectToAction("Login");
-            }
-
-            ViewBag.Kadi = TempData["SifirlanacakKadi"];
-            TempData.Keep("SifirlanacakKadi"); // Veriyi bir sonraki istek için koru
+            ViewBag.Kadi = User.Identity.Name;
             return View();
         }
 
-        // 6. YENİ ŞİFREYİ KAYDET (POST)
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SifreYenile(string kadi, string yeniSifre, string sifreTekrar)
+        public async Task<IActionResult> SifreYenile(string mevcutSifre, string yeniSifre, string sifreTekrar)
         {
-            if (yeniSifre != sifreTekrar)
-            {
+            var yonetici = _context.Yoneticiler.FirstOrDefault(x => x.YoneticiKullaniciAdi == User.Identity.Name);
+            ViewBag.Kadi = User.Identity.Name;
+
+            if (yonetici == null || !SifreHelper.Dogrula(mevcutSifre, yonetici.YoneticiSifre))
+                TempData["Hata"] = "Mevcut şifre hatalı.";
+            else if (yeniSifre == null || yeniSifre.Length < 8)
+                TempData["Hata"] = "Yeni şifre en az 8 karakter olmalıdır.";
+            else if (yeniSifre != sifreTekrar)
                 TempData["Hata"] = "Girdiğiniz şifreler uyuşmuyor! Lütfen tekrar deneyin.";
-                ViewBag.Kadi = kadi;
-                return View();
-            }
-
-            var yonetici = _context.Yoneticiler.FirstOrDefault(x => x.YoneticiKullaniciAdi == kadi);
-
-            if (yonetici != null)
+            else
             {
-                yonetici.YoneticiSifre = yeniSifre;
+                yonetici.YoneticiSifre = SifreHelper.Hashle(yeniSifre);
                 _context.SaveChanges();
 
-                TempData["Basarili"] = "Şifreniz başarıyla güncellendi. Şimdi giriş yapabilirsiniz.";
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                TempData["Basarili"] = "Şifreniz güncellendi. Yeni şifrenizle giriş yapın.";
                 return RedirectToAction("Login");
             }
 
-            TempData["Hata"] = "Bir hata oluştu. Kullanıcı bulunamadı.";
             return View();
         }
 

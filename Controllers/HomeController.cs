@@ -140,7 +140,7 @@ namespace RestoranProje1.Controllers
                         MusteriEposta = model.Rezervasyon.MusteriEposta,
                         MusteriTelefon = model.Rezervasyon.MusteriTelefon,
                         // Þifre alaný zorunlu olduðu için telefon numarasýný atýyoruz
-                        MusteriSifre = model.Rezervasyon.MusteriTelefon
+                        MusteriSifre = RestoranProje1.Services.SifreHelper.Hashle(model.Rezervasyon.MusteriTelefon)
                     };
 
                     _context.Musteriler.Add(yeniMusteri);
