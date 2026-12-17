@@ -32,6 +32,26 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+// Eski duz metin sifreleri acilista bir kez ozete cevir
+using (var kapsam = app.Services.CreateScope())
+{
+    try
+    {
+        var db = kapsam.ServiceProvider.GetRequiredService<RestoranContext>();
+        foreach (var m in db.Musteriler.ToList())
+            if (!string.IsNullOrEmpty(m.MusteriSifre) && !RestoranProje1.Services.SifreHelper.OzetMi(m.MusteriSifre))
+                m.MusteriSifre = RestoranProje1.Services.SifreHelper.Hashle(m.MusteriSifre);
+        foreach (var y in db.Yoneticiler.ToList())
+            if (!string.IsNullOrEmpty(y.YoneticiSifre) && !RestoranProje1.Services.SifreHelper.OzetMi(y.YoneticiSifre))
+                y.YoneticiSifre = RestoranProje1.Services.SifreHelper.Hashle(y.YoneticiSifre);
+        db.SaveChanges();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Sifre donusumu yapilamadi");
+    }
+}
+
 // Pipeline Ayarlarý...
 if (!app.Environment.IsDevelopment())
 {
